@@ -41,6 +41,9 @@ model User {
   updatedAt        DateTime  @updatedAt
   listings         Listing[]
   bookings         Booking[]
+  // ... existing fields
+  avatar           String?   // New field for profile picture URL
+  avatarPublicId   String?   // New field for storing Cloudinary public ID
 }
 
 model Listing {
@@ -55,6 +58,7 @@ model Listing {
   hostId        Int
   host          User        @relation(fields: [hostId], references: [id])
   bookings      Booking[]
+  photos        ListingPhoto[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }
@@ -71,4 +75,12 @@ model Booking {
   status      BookingStatus @default(PENDING)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+}
+
+model ListingPhoto {
+  id        Int     @id @default(autoincrement())
+  url       String
+  publicId  String
+  listingId Int
+  listing   Listing @relation(fields: [listingId], references: [id])
 }

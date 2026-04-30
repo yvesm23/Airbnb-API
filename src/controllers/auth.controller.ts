@@ -1,9 +1,12 @@
 import { Request, Response } from "express";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
-import crypto from "crypto";
+import * as bcrypt from "bcrypt";
+import * as jwt from "jsonwebtoken";
+import * as crypto from "crypto";
 import prisma from "../config/prisma";
 import { AuthRequest } from "../middlewares/auth.middleware";
+import { sendEmail } from "../config/email";
+import { welcomeEmail } from "../templates/emails";
+
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
@@ -30,6 +33,18 @@ export const register = async (req: Request, res: Response) => {
       data: { name, email, username, password: hashed, role: validRole },
     });
     const { password: _, ...userWithoutPassword } = user;
+    
+    // Send welcome email
+    try {
+      await sendEmail(
+        user.email,
+        "Welcome to Airbnb!",
+        welcomeEmail(user.name, user.role)
+      );
+    } catch (emailError) {
+      console.error("Failed to send welcome email:", emailError);
+    }
+    
     res.status(201).json(userWithoutPassword);
   } catch (error) {
     console.error(error);
@@ -60,6 +75,7 @@ export const login = async (req: Request, res: Response) => {
 
 export const getMe = async (req: AuthRequest, res: Response) => {
   try {
+    if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
       include: {
@@ -87,6 +103,7 @@ export const changePassword = async (req: AuthRequest, res: Response) => {
     if (newPassword.length < 8) {
       return res.status(400).json({ error: "New password must be at least 8 characters" });
     }
+    if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
     const user = await prisma.user.findUnique({ where: { id: req.userId } });
     if (!user) return res.status(404).json({ error: "User not found" });
     if (!(await bcrypt.compare(currentPassword, user.password))) {

@@ -1,9 +1,12 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
+import * as jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
-export type AuthRequest = Request;
+export interface AuthRequest extends Request {
+  userId?: number;
+  role?: string;
+}
 
 export function authenticate(req: AuthRequest, res: Response, next: NextFunction) {
   try {
